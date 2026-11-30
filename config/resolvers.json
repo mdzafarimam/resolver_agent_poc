@@ -1,0 +1,105 @@
+{
+  "data_sources": [
+    {
+      "code": "employee_directory",
+      "type": "csv",
+      "description": "Employee directory (CSV). Look up one employee by employee_id. Returns the full row: employee_id, name, email, title, dept_code, manager_id, hire_date, salary. manager_id is the employee_id of the employee's manager, so a manager is found by calling this tool again with that id.",
+      "connection": { "path": "data/employees.csv" },
+      "definition": { "match": { "employee_id": "employee_id" } },
+      "request_schema": {
+        "required": ["employee_id"],
+        "properties": {
+          "employee_id": { "type": "string", "description": "Employee id, for example E102" }
+        }
+      },
+      "arguments": {}
+    },
+    {
+      "code": "department_directory",
+      "type": "csv",
+      "description": "Department directory (CSV). Look up one department by dept_code. Returns dept_code, dept_name, cost_center, head_employee_id. Only active departments are returned.",
+      "connection": { "path": "data/departments.csv" },
+      "definition": { "match": { "dept_code": "dept_code", "status": "status" } },
+      "request_schema": {
+        "required": ["dept_code"],
+        "properties": {
+          "dept_code": { "type": "string", "description": "Department code, for example ENG" },
+          "status": { "type": "string", "description": "Row status" }
+        }
+      },
+      "arguments": { "status": "active" }
+    },
+    {
+      "code": "product_catalog",
+      "type": "json",
+      "description": "Product catalog (JSON). Look up one product by sku. Returns sku, name, price (number), currency, launch_date, and a nested specs object (weight_kg, warranty_months).",
+      "connection": { "path": "data/products.json" },
+      "definition": { "records_path": "products", "match": { "sku": "sku" } },
+      "request_schema": {
+        "required": ["sku"],
+        "properties": {
+          "sku": { "type": "string", "description": "Product SKU, for example P-100" }
+        }
+      },
+      "arguments": {}
+    }
+  ],
+  "variables": [
+    {
+      "name": "employee_name",
+      "type": "string",
+      "description": "Full name of the employee named in the text",
+      "source": "employee_directory",
+      "field": "name"
+    },
+    {
+      "name": "employee_email",
+      "type": "string",
+      "description": "Work email of the employee named in the text",
+      "source": "employee_directory",
+      "field": "email"
+    },
+    {
+      "name": "hire_date",
+      "type": "date",
+      "description": "Hire date of the employee named in the text, formatted YYYY-MM-DD",
+      "source": "employee_directory",
+      "field": "hire_date"
+    },
+    {
+      "name": "manager_name",
+      "type": "string",
+      "description": "Full name of the manager of the employee named in the text. Look up the employee, read manager_id, then look up that id.",
+      "source": "employee_directory",
+      "field": "name"
+    },
+    {
+      "name": "department_name",
+      "type": "string",
+      "description": "Name of the department of the employee named in the text. Look up the employee, read dept_code, then look up the department.",
+      "source": "department_directory",
+      "field": "dept_name"
+    },
+    {
+      "name": "product_name",
+      "type": "string",
+      "description": "Name of the product whose SKU is in the text",
+      "source": "product_catalog",
+      "field": "name"
+    },
+    {
+      "name": "product_price",
+      "type": "number",
+      "description": "Price of the product whose SKU is in the text, as a plain number",
+      "source": "product_catalog",
+      "field": "price"
+    },
+    {
+      "name": "warranty_months",
+      "type": "number",
+      "description": "Warranty in months of the product whose SKU is in the text",
+      "source": "product_catalog",
+      "field": "specs.warranty_months"
+    }
+  ]
+}

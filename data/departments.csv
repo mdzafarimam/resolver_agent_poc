@@ -1,0 +1,4 @@
+dept_code,dept_name,cost_center,head_employee_id,status
+ENG,Engineering,CC-1000,E100,active
+FIN,Finance,CC-2000,E104,active
+OPS,Operations,CC-3000,E100,retired

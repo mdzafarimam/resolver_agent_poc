@@ -1,0 +1,6 @@
+employee_id,name,email,title,dept_code,manager_id,hire_date,salary
+E100,Priya Nair,priya.nair@example.com,VP Engineering,ENG,,2015-03-02,210000
+E101,Marcus Lee,marcus.lee@example.com,Engineering Manager,ENG,E100,2018-07-16,150000
+E102,Sara Ahmed,sara.ahmed@example.com,Senior Engineer,ENG,E101,2020-01-13,120000
+E103,Tom Becker,tom.becker@example.com,Analyst,FIN,E104,2021-09-01,85000
+E104,Julia Romero,julia.romero@example.com,Finance Lead,FIN,E100,2017-05-22,140000

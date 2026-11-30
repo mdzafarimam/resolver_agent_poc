@@ -1,0 +1,9 @@
+deepagents
+langchain
+langchain-core
+langchain-openai
+langchain-anthropic
+pydantic>=2
+python-dotenv
+pytest
+python-certifi-win32; sys_platform == "win32"
