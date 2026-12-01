@@ -36,7 +36,7 @@ LANGSMITH_API_KEY = (
     os.environ.get("LANGSMITH_API_KEY") or os.environ.get("LANGCHAIN_API_KEY") or ""
 )
 LANGSMITH_PROJECT = os.environ.get(
-    "LANGSMITH_PROJECT", os.environ.get("LANGCHAIN_PROJECT", "regulatory-review")
+    "LANGSMITH_PROJECT", os.environ.get("LANGCHAIN_PROJECT", "resolver-agent-poc")
 )
 LANGSMITH_TRACING = os.environ.get(
     "LANGSMITH_TRACING", os.environ.get("LANGCHAIN_TRACING_V2", "true")

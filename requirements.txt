@@ -3,6 +3,7 @@ langchain
 langchain-core
 langchain-openai
 langchain-anthropic
+langgraph
 pydantic>=2
 python-dotenv
 pytest

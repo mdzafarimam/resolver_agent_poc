@@ -2,10 +2,10 @@
   "python_version": "3.12",
   "dependencies": ["."],
   "graphs": {
-    "agent": "./agents/regulatory_review/graph.py:make_graph",
-    "agent_dev": "./agents/regulatory_review/graph.py:make_dev_graph",
-    "agent_staging": "./agents/regulatory_review/graph.py:make_staging_graph",
-    "agent_prod": "./agents/regulatory_review/graph.py:make_prod_graph"
+    "agent": "./resolver/graph.py:make_graph",
+    "agent_dev": "./resolver/graph.py:make_dev_graph",
+    "agent_staging": "./resolver/graph.py:make_staging_graph",
+    "agent_prod": "./resolver/graph.py:make_prod_graph"
   },
   "env": ".env",
   "checkpointer": {
