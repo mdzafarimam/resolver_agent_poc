@@ -5,7 +5,8 @@
     "agent": "./resolver/graph.py:make_graph",
     "agent_dev": "./resolver/graph.py:make_dev_graph",
     "agent_staging": "./resolver/graph.py:make_staging_graph",
-    "agent_prod": "./resolver/graph.py:make_prod_graph"
+    "agent_prod": "./resolver/graph.py:make_prod_graph",
+    "chat": "./resolver/graph.py:make_chat_graph"
   },
   "env": ".env",
   "checkpointer": {

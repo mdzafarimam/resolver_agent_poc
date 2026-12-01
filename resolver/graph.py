@@ -14,7 +14,10 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any, TypedDict
 
+from langchain_core.messages import AIMessage, AnyMessage
 from langgraph.graph import END, START, StateGraph
+from langgraph.graph.message import add_messages
+from typing_extensions import Annotated
 
 try:
     from .agent import resolve_text
@@ -34,6 +37,14 @@ class ResolverState(TypedDict, total=False):
     error: str | None
 
 
+class ChatState(TypedDict, total=False):
+    messages: Annotated[list[AnyMessage], add_messages]
+    values: dict[str, str | None]
+    unresolved: list[str]
+    trace: list[dict]
+    error: str | None
+
+
 async def _resolve_node(state: ResolverState) -> dict[str, Any]:
     cfg = load_config(DEFAULT_CONFIG_PATH)
     result = await resolve_text(state["text"], cfg)
@@ -46,9 +57,46 @@ async def _resolve_node(state: ResolverState) -> dict[str, Any]:
     }
 
 
+async def _chat_node(state: ChatState) -> dict[str, Any]:
+    messages = state.get("messages", [])
+    text = ""
+    for msg in reversed(messages):
+        content = getattr(msg, "content", None)
+        msg_type = getattr(msg, "type", None)
+        if msg_type == "human" and isinstance(content, str):
+            text = content
+            break
+
+    cfg = load_config(DEFAULT_CONFIG_PATH)
+    result = await resolve_text(text, cfg)
+
+    if result.error:
+        reply = f"Could not resolve the text: {result.error}"
+    elif result.unresolved:
+        reply = f"Resolved text: {result.text}\n\nUnresolved placeholders: {', '.join(result.unresolved)}"
+    else:
+        reply = f"Resolved text: {result.text}"
+
+    return {
+        "messages": [AIMessage(content=reply)],
+        "values": result.values,
+        "unresolved": result.unresolved,
+        "trace": result.trace,
+        "error": result.error,
+    }
+
+
 def _build_graph():
     builder = StateGraph(ResolverState)
     builder.add_node("resolve", _resolve_node)
+    builder.add_edge(START, "resolve")
+    builder.add_edge("resolve", END)
+    return builder.compile()
+
+
+def _build_chat_graph():
+    builder = StateGraph(ChatState)
+    builder.add_node("resolve", _chat_node)
     builder.add_edge(START, "resolve")
     builder.add_edge("resolve", END)
     return builder.compile()
@@ -69,3 +117,8 @@ def make_staging_graph(config: dict | None = None):
 
 def make_prod_graph(config: dict | None = None):
     return _build_graph()
+
+
+def make_chat_graph(config: dict | None = None):
+    """Factory for a chat-compatible graph with a ``messages`` list in its state."""
+    return _build_chat_graph()
