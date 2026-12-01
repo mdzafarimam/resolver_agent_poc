@@ -103,7 +103,16 @@ async def _chat_node(state: ChatState) -> dict[str, Any]:
         }
 
     cfg = load_config(DEFAULT_CONFIG_PATH)
-    result = await resolve_text(text, cfg)
+    try:
+        result = await resolve_text(text, cfg)
+    except Exception as exc:  # noqa: BLE001 - surface the real cause instead of a generic 500
+        return {
+            "messages": [AIMessage(content=f"Resolver failed: {exc!r}")],
+            "values": {},
+            "unresolved": [],
+            "trace": [],
+            "error": repr(exc),
+        }
 
     if result.error:
         reply = f"Could not resolve the text: {result.error}"
