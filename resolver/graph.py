@@ -16,8 +16,12 @@ from typing import Any, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
-from .agent import resolve_text
-from .config import load_config
+try:
+    from .agent import resolve_text
+    from .config import load_config
+except ImportError:  # pragma: no cover - fallback when loaded without package context
+    from resolver.agent import resolve_text
+    from resolver.config import load_config
 
 DEFAULT_CONFIG_PATH = Path(__file__).resolve().parent.parent / "config" / "resolvers.json"
 
