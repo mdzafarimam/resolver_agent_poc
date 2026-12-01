@@ -57,15 +57,50 @@ async def _resolve_node(state: ResolverState) -> dict[str, Any]:
     }
 
 
+def _message_role(msg: Any) -> str | None:
+    if isinstance(msg, dict):
+        return msg.get("type") or msg.get("role")
+    return getattr(msg, "type", None) or getattr(msg, "role", None)
+
+
+def _message_text(msg: Any) -> str:
+    content = msg.get("content") if isinstance(msg, dict) else getattr(msg, "content", None)
+    if isinstance(content, str):
+        return content
+    if isinstance(content, list):
+        # Content blocks, e.g. [{"type": "text", "text": "..."}]
+        parts = []
+        for block in content:
+            if isinstance(block, str):
+                parts.append(block)
+            elif isinstance(block, dict) and isinstance(block.get("text"), str):
+                parts.append(block["text"])
+        return "".join(parts)
+    return ""
+
+
+def _last_human_text(messages: list[Any]) -> str:
+    human_roles = {"human", "user"}
+    for msg in reversed(messages):
+        if _message_role(msg) in human_roles:
+            text = _message_text(msg)
+            if text:
+                return text
+    return ""
+
+
 async def _chat_node(state: ChatState) -> dict[str, Any]:
     messages = state.get("messages", [])
-    text = ""
-    for msg in reversed(messages):
-        content = getattr(msg, "content", None)
-        msg_type = getattr(msg, "type", None)
-        if msg_type == "human" and isinstance(content, str):
-            text = content
-            break
+    text = _last_human_text(messages)
+
+    if not text:
+        return {
+            "messages": [AIMessage(content="I didn't receive any text to resolve.")],
+            "values": {},
+            "unresolved": [],
+            "trace": [],
+            "error": "empty input text",
+        }
 
     cfg = load_config(DEFAULT_CONFIG_PATH)
     result = await resolve_text(text, cfg)
