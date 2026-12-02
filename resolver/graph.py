@@ -15,8 +15,11 @@ from pathlib import Path
 from typing import Any, TypedDict
 
 from langchain_core.messages import AIMessage, AnyMessage
+from langchain_core.runnables.config import ensure_config
+from langchain_core.tracers.langchain import LangChainTracer
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.message import add_messages
+from langsmith import get_current_run_tree
 from typing_extensions import Annotated
 
 try:
@@ -45,9 +48,61 @@ class ChatState(TypedDict, total=False):
     error: str | None
 
 
+def _record_resolver_error(error: str, kind: str) -> None:
+    try:
+        run = get_current_run_tree()
+    except Exception:
+        return
+    if run is None:
+        return
+    callbacks = ensure_config().get("callbacks")
+    tracers = [
+        handler
+        for handler in getattr(callbacks, "handlers", [])
+        if isinstance(handler, LangChainTracer)
+    ]
+    while run is not None:
+        run.error = error
+        run.add_tags(["resolver_error"])
+        run.add_metadata({"resolver_error": error, "resolver_error_kind": kind})
+        parent = run.parent_run
+        # LangChain stores ancestor links in the tracer rather than parent_run.
+        if parent is None and run.parent_run_id:
+            parent = next(
+                (
+                    tracer.run_map[str(run.parent_run_id)]
+                    for tracer in tracers
+                    if str(run.parent_run_id) in tracer.run_map
+                ),
+                None,
+            )
+        run = parent
+
+
+def _result_error_kind(result: Any) -> str:
+    if result.error == "no known placeholders in the text":
+        return "no_placeholder"
+    if result.missing_tool:
+        return "missing_input"
+    if result.error.startswith("timed out after "):
+        return "timeout"
+    if (
+        result.error.startswith("more than ")
+        and "tool calls (stopped at `" in result.error
+    ):
+        return "stopped"
+    return "resolver_error"
+
+
 async def _resolve_node(state: ResolverState) -> dict[str, Any]:
-    cfg = load_config(DEFAULT_CONFIG_PATH)
-    result = await resolve_text(state["text"], cfg)
+    try:
+        cfg = load_config(DEFAULT_CONFIG_PATH)
+        result = await resolve_text(state["text"], cfg)
+    except Exception as exc:
+        _record_resolver_error(repr(exc), "exception")
+        raise
+    if result.error:
+        _record_resolver_error(result.error, _result_error_kind(result))
     return {
         "text": result.text,
         "values": result.values,
@@ -94,6 +149,7 @@ async def _chat_node(state: ChatState) -> dict[str, Any]:
     text = _last_human_text(messages)
 
     if not text:
+        _record_resolver_error("empty input text", "empty_input")
         return {
             "messages": [AIMessage(content="I didn't receive any text to resolve.")],
             "values": {},
@@ -106,6 +162,7 @@ async def _chat_node(state: ChatState) -> dict[str, Any]:
     try:
         result = await resolve_text(text, cfg)
     except Exception as exc:  # noqa: BLE001 - surface the real cause instead of a generic 500
+        _record_resolver_error(repr(exc), "exception")
         return {
             "messages": [AIMessage(content=f"Resolver failed: {exc!r}")],
             "values": {},
@@ -115,6 +172,7 @@ async def _chat_node(state: ChatState) -> dict[str, Any]:
         }
 
     if result.error:
+        _record_resolver_error(result.error, _result_error_kind(result))
         reply = f"Could not resolve the text: {result.error}"
     elif result.unresolved:
         reply = f"Resolved text: {result.text}\n\nUnresolved placeholders: {', '.join(result.unresolved)}"
