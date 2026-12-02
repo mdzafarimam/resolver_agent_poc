@@ -3,7 +3,7 @@
 ``langgraph.json`` points each deployed graph name at a factory function in this module.
 Each factory builds a tiny ``StateGraph`` with a single node that delegates to
 :func:`resolver.agent.resolve_text`, so the existing resolver logic (tools, prompt,
-``deepagents`` agent) runs unchanged and is traced in LangSmith like any other graph.
+LangChain agent) runs unchanged and is traced in LangSmith like any other graph.
 
 Input state: ``{"text": "...{{placeholders}}..."}``
 Output state adds: ``values``, ``unresolved``, ``trace``, ``error``.

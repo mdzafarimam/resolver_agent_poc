@@ -1,5 +1,4 @@
-"""The resolver agent: a LangChain deep agent that decides which source tools to call to fill the
-``{{placeholders}}`` of a text, then Python substitutes the values it returns."""
+"""A LangChain agent resolves text placeholders using configured source tools."""
 
 from __future__ import annotations
 
@@ -138,7 +137,7 @@ async def resolve_text(
     max_tool_calls: int = 20,
     timeout: float = 120.0,
 ) -> ResolveResult:
-    from deepagents import create_deep_agent
+    from langchain.agents import create_agent
 
     cfg = config if isinstance(config, ResolverConfig) else load_config(config)
     names = placeholders_in(text)
@@ -149,7 +148,7 @@ async def resolve_text(
 
     state = RunState(instruction=text, max_calls=max_tool_calls)
     tools = build_tools(cfg.sources, state)
-    agent = create_deep_agent(
+    agent = create_agent(
         model=model or build_model(),
         tools=tools,
         system_prompt=system_prompt(wanted),
